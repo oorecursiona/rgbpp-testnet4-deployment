@@ -147,32 +147,73 @@ source testnet4/runbook.vars
 | `FROM_ADDRESS` / `FROM_LOCK_ARGS` | 付款地址，出 capacity 和手续费，`sign` 时签名 |
 | `SPV_OWNER` | SPV service 自己的地址（0.5 生成） |
 
-把付款账户的私钥导入 ckb-cli（私钥文件是一行十六进制，导入后删除）：
+私钥统一放在仓库外的 `~/ckb-keys`（只有本用户可读）。`tools/ckb-key.py` 只用 Python 标准库，随机生成私钥、写成 ckb-cli 能导入的格式（一行十六进制，权限 600，不覆盖已有文件），并输出地址和 lock args，**不打印私钥**。
 
 ```bash
-ckb-cli account import --privkey-path <付款私钥文件>
+mkdir -p -m 700 ~/ckb-keys
+```
+
+**付款账户**，二选一，地址和 lock args 都直接记进 `runbook.vars`：
+
+- 新生成：
+
+  ```bash
+  python3 tools/ckb-key.py gen ~/ckb-keys/from.key --export FROM | tee -a testnet4/runbook.vars
+  ```
+
+- 用已有私钥（粘贴十六进制，不进 shell 历史）：
+
+  ```bash
+  read -rs -p 'private key hex: ' K && (umask 077 && printf '%s\n' "${K#0x}" > ~/ckb-keys/from.key) && unset K && python3 tools/ckb-key.py info ~/ckb-keys/from.key --export FROM | tee -a testnet4/runbook.vars
+  ```
+
+导入 ckb-cli（会要求设置两次 keystore 密码，`sign` 时要输入它）：
+
+```bash
+ckb-cli account import --privkey-path ~/ckb-keys/from.key
 ```
 
 ```bash
-ckb-cli account list
+source testnet4/runbook.vars && ckb-cli account list | grep -i -A3 "${FROM_LOCK_ARGS#0x}"
 ```
 
-从输出里找到对应账户的 `lock_arg` 和 testnet 地址，记下：
+能找到这个 lock_arg 即导入成功。
+
+**owner 账户**，二选一：
+
+- owner 就是付款账户：
+
+  ```bash
+  printf 'export OWNER_ADDRESS=$FROM_ADDRESS\nexport OWNER_LOCK_ARGS=$FROM_LOCK_ARGS\n' >> testnet4/runbook.vars
+  ```
+
+- 单独的 owner（推荐，首次部署不需要它签名，只有升级时才用）：
+
+  ```bash
+  python3 tools/ckb-key.py gen ~/ckb-keys/owner.key --export OWNER | tee -a testnet4/runbook.vars
+  ```
+
+  ```bash
+  ckb-cli account import --privkey-path ~/ckb-keys/owner.key
+  ```
+
+  owner 私钥也可以在离线机器上用同样的命令生成，只把 `--export OWNER` 输出的两行抄到服务器的 `runbook.vars`；以后升级时再导入。
 
 ```bash
-cat >> testnet4/runbook.vars <<'EOF'
-export FROM_ADDRESS=<付款地址 ckt1…>
-export FROM_LOCK_ARGS=<付款 lock_arg 0x…>
-export OWNER_ADDRESS=<owner 地址 ckt1…>
-export OWNER_LOCK_ARGS=<owner lock_arg 0x…>
-EOF
+source testnet4/runbook.vars && echo "FROM  $FROM_ADDRESS $FROM_LOCK_ARGS" && echo "OWNER $OWNER_ADDRESS $OWNER_LOCK_ARGS"
 ```
+
+**备份**：把 `~/ckb-keys/*.key` 离线备份（密码管理器或加密介质）。ckb-cli 在 `~/.ckb-cli/keystore/` 里存了加密副本，备份确认后可以删除明文：
 
 ```bash
-source testnet4/runbook.vars
+shred -u ~/ckb-keys/from.key
 ```
 
-owner 和付款地址相同时两组填一样的值。owner 的 lock args 可以这样核对：
+（owner 同理。）以后需要明文时用 `ckb-cli account export --lock-arg <LOCK_ARGS> --extended-privkey-path <文件>` 导出。
+
+**充值**：新地址从测试网水龙头 <https://faucet.nervos.org> 领取，或从已有测试网账户转入（见下面检查点要求的数额）。
+
+owner 的地址和 lock args 可以用 ckb-cli 交叉核对：
 
 ```bash
 ckb-cli util address-info --address "$OWNER_ADDRESS"
@@ -198,37 +239,27 @@ ckb-cli --url "$CKB_RPC" wallet get-capacity --address "$FROM_ADDRESS"
 
 ### 0.5 SPV service 密钥
 
-生成专用私钥（也可以用已有的，写成一行十六进制）：
+SPV service 的 `--key-file` 要 32 字节原始二进制，不用导入 ckb-cli。二选一：
+
+- 新生成（`--raw` 直接写成这个格式）：
+
+  ```bash
+  python3 tools/ckb-key.py gen --raw testnet4/spv-service/key --export SPV | tee -a testnet4/runbook.vars
+  ```
+
+- 用已有私钥（粘贴十六进制，不进 shell 历史）：
+
+  ```bash
+  read -rs -p 'private key hex: ' K && (umask 077 && printf '%s' "${K#0x}" | xxd -r -p > testnet4/spv-service/key) && unset K && python3 tools/ckb-key.py info testnet4/spv-service/key --export SPV | tee -a testnet4/runbook.vars
+  ```
+
+service 地址就是 SPV cell 的 owner：
 
 ```bash
-cd testnet4/spv-service
+echo 'export SPV_OWNER=$SPV_ADDRESS' >> testnet4/runbook.vars && source testnet4/runbook.vars && echo "$SPV_OWNER"
 ```
 
-```bash
-(umask 077 && openssl rand -hex 32 > key.hex)
-```
-
-```bash
-ckb-cli util key-info --privkey-path key.hex
-```
-
-记下输出里的 testnet 地址：
-
-```bash
-echo "export SPV_OWNER=<上面的 testnet 地址 ckt1…>" >> ../runbook.vars
-```
-
-转成 `--key-file` 要的 32 字节二进制，删掉十六进制文件（先把私钥备份到你的密钥管理处）：
-
-```bash
-(umask 077 && xxd -r -p key.hex > key) && wc -c key && shred -u key.hex
-```
-
-应输出 `32 key`。
-
-```bash
-cd ../.. && source testnet4/runbook.vars
-```
+`ls -l testnet4/spv-service/key` 应是 `-rw-------`、32 字节。把它离线备份（`xxd -p -c 32 testnet4/spv-service/key` 可显示十六进制）。
 
 给 service 地址打 9,000 CKB（init 约 7,841 CKB，其余付手续费）：
 
