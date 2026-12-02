@@ -37,21 +37,31 @@ Docker Engine 和 Compose 插件（Compose ≥ 2.17）按 [bitcoind-blockbook �
 docker version --format '{{.Server.Version}}' && docker compose version
 ```
 
-ckb-cli v2.0.0 或更新（`deploy` 子命令按这个版本写）。用 GitHub CLI 下载 release：
+ckb-cli v2.0.0 或更新（`deploy` 子命令按这个版本写）。从 GitHub release 下载，`uname -m` 自动选 `x86_64` 或 `aarch64`：
 
 ```bash
-gh release download v2.0.0 -R nervosnetwork/ckb-cli -p '*x86_64-unknown-linux-gnu.tar.gz' -D /tmp/ckb-cli
+V=v2.0.0 && mkdir -p /tmp/ckb-cli && curl -fL -o /tmp/ckb-cli/ckb-cli.tar.gz "https://github.com/nervosnetwork/ckb-cli/releases/download/$V/ckb-cli_${V}_$(uname -m)-unknown-linux-gnu.tar.gz"
 ```
 
 ```bash
-tar -xzf /tmp/ckb-cli/*.tar.gz -C /tmp/ckb-cli && sudo install /tmp/ckb-cli/*/ckb-cli /usr/local/bin/ckb-cli
+tar -xzf /tmp/ckb-cli/ckb-cli.tar.gz -C /tmp/ckb-cli && sudo install "$(find /tmp/ckb-cli -type f -name ckb-cli | head -1)" /usr/local/bin/ckb-cli
 ```
 
 ```bash
 ckb-cli --version
 ```
 
-没有 `gh` 时从 <https://github.com/nervosnetwork/ckb-cli/releases> 下载同名压缩包。aarch64 机器把 `x86_64` 换成 `aarch64`。
+应输出 `ckb-cli 2.0.0`。CentOS 用 `x86_64-unknown-centos-gnu.tar.gz`；所有文件见 <https://github.com/nervosnetwork/ckb-cli/releases/tag/v2.0.0>。
+
+在 macOS 上（只用于构建合约或签名时）用 zip 包：
+
+```bash
+V=v2.0.0 && A=$(uname -m | sed 's/arm64/aarch64/') && mkdir -p /tmp/ckb-cli && curl -fL -o /tmp/ckb-cli/ckb-cli.zip "https://github.com/nervosnetwork/ckb-cli/releases/download/$V/ckb-cli_${V}_${A}-apple-darwin.zip"
+```
+
+```bash
+unzip -o -q /tmp/ckb-cli/ckb-cli.zip -d /tmp/ckb-cli && sudo install "$(find /tmp/ckb-cli -type f -name ckb-cli | head -1)" /usr/local/bin/ckb-cli
+```
 
 ### 0.2 BTC testnet4 节点（bitcoind + Blockbook）
 
