@@ -725,31 +725,19 @@ python3 tools/ckb-check.py --rpc "$CKB_RPC" code "$RGBPP_LOCK_TYPE_ID_ARGS"
 
 ## 6. 记录并提交
 
-打印所有结果，填进 [testnet4/README.md](testnet4/README.md) 的 `<待填>`：
+把所有链上结果填进 [testnet4/README.md](testnet4/README.md)，同时把 SPV 二进制的字节数和 data hash 填进 [README.md](README.md#来源) 的二进制表。`tools/fill-results.py` 从 `runbook.vars` 读值，按行名改写对应的行，可以重复执行；缺任何一个值就列出来，不写文件：
 
 ```bash
-cat <<EOF
-[Bitcoin SPV]
-code tx            $CKB_BITCOIN_SPV_TX_HASH
-code cell dep      $CKB_BITCOIN_SPV_TX_HASH:0x0
-code type hash     $SPV_CONTRACT_TYPE_HASH
-code data hash     $SPV_DATA_HASH ($SPV_BIN_SIZE bytes)
-instance init tx   $SPV_INIT_TX
-instance args      $SPV_INSTANCE_ARGS
-btc_lc_type_hash   $BTC_LC_TYPE_HASH
-start height       $BTC_START_HEIGHT
-spv owner          $SPV_OWNER
-[BTC time lock]
-tx                 $BTC_TIME_LOCK_TX_HASH  (code :0x0, config :0x1)
-type hash          $BTC_TIME_LOCK_TYPE_HASH
-[RGB++ lock]
-tx                 $RGBPP_LOCK_TX_HASH  (code :0x0, config :0x1)
-type hash          $RGBPP_LOCK_TYPE_HASH
-[owner]            $OWNER_LOCK_ARGS
-EOF
+source testnet4/runbook.vars && python3 tools/fill-results.py
 ```
 
-同时把 SPV 二进制的字节数和 data hash 填进 [README.md](README.md#来源) 的二进制表。
+应输出 `filled 22 rows` 和 `filled the ckb-bitcoin-spv-type-lock row`，剩下的 btc-assets-api 那行在第 7 阶段再填。核对改动：
+
+```bash
+git diff README.md testnet4/README.md
+```
+
+逐项对照检查点 2b、3.3、4b、5b 里 `ckb-check.py` 从链上读出的值：交易哈希、type hash、实例 args、两份 config 数据。
 
 提交部署记录（不包含 `runbook.vars`、`spv-service.env`、`key`、`data/`，它们已被忽略）：
 
