@@ -211,7 +211,49 @@ shred -u ~/ckb-keys/from.key
 
 （owner 同理。）以后需要明文时用 `ckb-cli account export --lock-arg <LOCK_ARGS> --extended-privkey-path <文件>` 导出。
 
-**充值**：新地址从测试网水龙头 <https://faucet.nervos.org> 领取，或从已有测试网账户转入（见下面检查点要求的数额）。
+**充值**：付款地址要约 410,000 CKB（见检查点 0.4），测试网水龙头 <https://faucet.nervos.org> 每个地址只能领 300,000，所以要用**两个地址**各领一次，再把第二个地址的一部分转给付款地址。
+
+1. 在水龙头给 `$FROM_ADDRESS` 领 300,000：
+
+   ```bash
+   echo "$FROM_ADDRESS"
+   ```
+
+2. 准备第二个领水地址 `FUND2`，二选一：
+
+   - owner 是单独账户时直接用 owner（已导入 ckb-cli）：
+
+     ```bash
+     printf 'export FUND2_ADDRESS=$OWNER_ADDRESS\nexport FUND2_LOCK_ARGS=$OWNER_LOCK_ARGS\n' >> testnet4/runbook.vars
+     ```
+
+   - owner 与付款地址相同时，新生成一个临时账户并导入：
+
+     ```bash
+     python3 tools/ckb-key.py gen ~/ckb-keys/fund2.key --export FUND2 | tee -a testnet4/runbook.vars
+     ```
+
+     ```bash
+     ckb-cli account import --privkey-path ~/ckb-keys/fund2.key
+     ```
+
+3. 在水龙头给第二个地址领 300,000：
+
+   ```bash
+   source testnet4/runbook.vars && echo "$FUND2_ADDRESS"
+   ```
+
+4. 到账后转 120,000 给付款地址（第二个地址剩下的约 180,000 留给第 7 阶段的 paymaster 等用途）：
+
+   ```bash
+   ckb-cli --url "$CKB_RPC" wallet get-capacity --address "$FUND2_ADDRESS"
+   ```
+
+   ```bash
+   ckb-cli --url "$CKB_RPC" wallet transfer --from-account "$FUND2_LOCK_ARGS" --to-address "$FROM_ADDRESS" --capacity 120000
+   ```
+
+水龙头拒绝第二次领取时，换时间再领，或从已有测试网账户转入差额。`fund2.key` 备份后同样可以 `shred -u`。
 
 owner 的地址和 lock args 可以用 ckb-cli 交叉核对：
 
@@ -231,7 +273,7 @@ grep -n '^args' testnet4/*/*.toml
 
 三行都应是 `args = "<OWNER_LOCK_ARGS 的值>"`。多签 owner 改法见 [spv.toml](testnet4/bitcoin-spv/spv.toml) 的注释。
 
-**检查点 0.4**：付款地址余额 ≥ 约 400,000 CKB（SPV 代码约 136,000 + btc-time-lock 115,796 + rgbpp-lock 144,870 + 手续费）。
+**检查点 0.4**：付款地址余额 ≥ 约 410,000 CKB（SPV 代码约 136,000 + btc-time-lock 115,796 + rgbpp-lock 144,870 + 0.5 转给 SPV service 的 9,000 + 手续费；SPV service 与付款地址共用时，init 的约 7,841 也从这里出）。
 
 ```bash
 ckb-cli --url "$CKB_RPC" wallet get-capacity --address "$FROM_ADDRESS"
