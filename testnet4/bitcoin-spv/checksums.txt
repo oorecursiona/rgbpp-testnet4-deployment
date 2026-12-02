@@ -1,0 +1,1 @@
+c060855b129ad93ad19853337e956bb0ae37b2c7c79e5cc1fdaf6cbd2498c293  build/release/ckb-bitcoin-spv-type-lock

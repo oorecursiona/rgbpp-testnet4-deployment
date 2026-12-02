@@ -1,0 +1,31 @@
+# btc-assets-api for CKB testnet x BTC testnet4.
+#
+#   cp env.testnet4.example .env    # fill in secrets
+#   docker compose up -d
+#
+# Host networking so the app reaches bitcoind / Blockbook / SPV service on 127.0.0.1 (Linux only).
+# The image must contain testnet4 support (see README.md); set BTC_ASSETS_API_IMAGE to that build.
+
+services:
+  app:
+    image: ${BTC_ASSETS_API_IMAGE:?set BTC_ASSETS_API_IMAGE to an image built with testnet4 support}
+    network_mode: host
+    env_file: .env
+    depends_on:
+      - redis
+    restart: unless-stopped
+    logging: &logging
+      driver: json-file
+      options: { max-size: "50m", max-file: "5" }
+
+  redis:
+    image: redis:7-alpine
+    network_mode: host
+    # Same persistence as upstream redis.conf; port 6380 to avoid clashing with a host Redis.
+    command: >
+      redis-server --bind 127.0.0.1 --port 6380
+      --save "3600 1 300 100 60 10000" --appendonly yes --aof-use-rdb-preamble yes
+    volumes:
+      - ./redis-data:/data
+    restart: unless-stopped
+    logging: *logging

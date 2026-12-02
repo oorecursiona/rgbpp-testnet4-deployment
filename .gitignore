@@ -1,0 +1,11 @@
+*/**/tmp
+.DS_Store
+# SPV service secrets and local state
+testnet4/spv-service/spv-service.env
+testnet4/spv-service/key
+testnet4/spv-service/data/
+# btc-assets-api secrets
+testnet4/btc-assets-api/.env
+testnet4/btc-assets-api/redis-data/
+testnet4/runbook.vars
+key.hex

@@ -1,0 +1,32 @@
+# ckb-bitcoin-spv-service for the BTC testnet4 SPV instance.
+#
+#   docker compose build                 # once, builds fghdotio/ckb-bitcoin-spv-service@feat/testnet4
+#   docker compose run --rm spv init     # once, creates the on-chain instance
+#   docker compose up -d                 # serve
+#
+# Settings: ./spv-service.env (copy from spv-service.env.example).
+# Uses host networking so 127.0.0.1:18029 reaches bitcoind from ../../../bitcoind-blockbook (Linux only).
+
+services:
+  spv:
+    # No image is published for the testnet4 branch; build it from a pinned commit.
+    # Change SPV_SERVICE_REF to move to a newer commit of feat/testnet4.
+    build:
+      context: https://github.com/fghdotio/ckb-bitcoin-spv-service.git#${SPV_SERVICE_REF:-290b0f356de72ac5316e8d43a3845aa69473c655}
+    image: ckb-bitcoin-spv-service:testnet4-${SPV_SERVICE_REF:-290b0f356de72ac5316e8d43a3845aa69473c655}
+    network_mode: host
+    environment:
+      ENV_FILE: /config/spv-service.env
+    volumes:
+      - ./spv-service.env:/config/spv-service.env:ro
+      - ../../tools/spv-service.sh:/opt/spv-service.sh:ro
+      - ./key:/secrets/key:ro
+      - ./data:/data
+    entrypoint: ["tini", "--", "bash", "/opt/spv-service.sh"]
+    command: ["serve"]
+    restart: unless-stopped
+    # Let RocksDB close cleanly.
+    stop_grace_period: 2m
+    logging:
+      driver: json-file
+      options: { max-size: "50m", max-file: "5" }
