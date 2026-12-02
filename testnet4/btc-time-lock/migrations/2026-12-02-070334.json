@@ -1,0 +1,21 @@
+{
+  "cell_recipes": [
+    {
+      "name": "btc-time-lock",
+      "tx_hash": "0x9a3f4c9f12579b433d2c1a821bf7a03512168a08860749b6b0717ea2a546026d",
+      "index": 0,
+      "occupied_capacity": 11563800000000,
+      "data_hash": "0xacf2601837ce5f47b1c465e5d3326b0f6c09c30d9213f45490fc1868ecf2decc",
+      "type_id": "0xa9899b3b247b0486e264e0b6a71714cd22eee237ea1d6f6276d102ddc993a6c6"
+    },
+    {
+      "name": "btc-time-lock-config",
+      "tx_hash": "0x9a3f4c9f12579b433d2c1a821bf7a03512168a08860749b6b0717ea2a546026d",
+      "index": 1,
+      "occupied_capacity": 15800000000,
+      "data_hash": "0xf02e994c055db6e6fc09284872afd2a174a8ac2f93a45fc3540e09677500eccf",
+      "type_id": "0x001d69c0397ca9e79c3e153116df7a10f3d84b7e749a10e368a99d1113927e25"
+    }
+  ],
+  "dep_group_recipes": []
+}

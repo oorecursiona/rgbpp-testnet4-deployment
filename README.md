@@ -37,7 +37,7 @@ verifier 依赖（静态链接进合约、service 也用它生成更新）：
 
 | 文件 | 字节 | SHA-256 | ckbhash（data hash） | 状态 |
 | --- | --- | --- | --- | --- |
-| `ckb-bitcoin-spv-type-lock` | 构建后填 | `c060855b129ad93ad19853337e956bb0ae37b2c7c79e5cc1fdaf6cbd2498c293` | 构建后填 | **需自行构建**，见 [bitcoin-spv 手册](./testnet4/bitcoin-spv/README.md#1-构建并核对二进制) |
+| `ckb-bitcoin-spv-type-lock` | 135,992 | `c060855b129ad93ad19853337e956bb0ae37b2c7c79e5cc1fdaf6cbd2498c293` | `0xcba6a9eb1d4b6786772c6fa3fe4efda1707c73978ed51a1d59c0fda16d8516fd` | 已构建，在 `build/release/` |
 | `btc-time-lock` | 115,512 | `136334ed6c012008c78f17d856991f1d0fd3789c86320a108ff63a78e2fdcd28` | `0xacf2601837ce5f47b1c465e5d3326b0f6c09c30d9213f45490fc1868ecf2decc` | 已在 `build/release/` |
 | `rgbpp-lock` | 144,552 | `f07fd3e5c4acbeed76b000e0575718f59321a4452e8a7c420a99bf78cc6fa81b` | `0x6bc1ed255c58ae71f7b90bb9f7658ef34aacd9984b83210e115aa15f4a9138ad` | 已在 `build/release/` |
 

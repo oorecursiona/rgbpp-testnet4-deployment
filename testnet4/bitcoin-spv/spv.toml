@@ -9,7 +9,7 @@ location = { file = "build/release/ckb-bitcoin-spv-type-lock" }
 # Replace args with the owner's secp256k1 lock args (20 bytes) before `gen-txs`.
 [lock]
 code_hash = "0x9bd7e06f3ecf4be0f2fcd2188b23f1b9fcc88e5d4b65a8637b17723bbda3cce8"
-args = "<OWNER_LOCK_ARGS>"
+args = "0x1635c3f7f554486823ed57dc935e09c581a378ca"
 hash_type = "type"
 
 # Optional: a multisig owner. Uncomment, list the signers and use the multisig

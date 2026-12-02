@@ -1,0 +1,21 @@
+{
+  "cell_recipes": [
+    {
+      "name": "rgbpp-lock",
+      "tx_hash": "0x0b22b592f5e873cb9084a682a1d86cb9fc2b48ecebb342dbe1077014c08c5ca4",
+      "index": 0,
+      "occupied_capacity": 14467800000000,
+      "data_hash": "0x6bc1ed255c58ae71f7b90bb9f7658ef34aacd9984b83210e115aa15f4a9138ad",
+      "type_id": "0x633d6d41e668c86960f85f50bcebbf59d08a281ced4ecf329e82ac6bda4d07ab"
+    },
+    {
+      "name": "rgbpp-lock-config",
+      "tx_hash": "0x0b22b592f5e873cb9084a682a1d86cb9fc2b48ecebb342dbe1077014c08c5ca4",
+      "index": 1,
+      "occupied_capacity": 19200000000,
+      "data_hash": "0x94e7d34cdefed2f4184ac463f13ae7f4ccbcc830a3a4ce2d4967b80e6a2512b8",
+      "type_id": "0x91634073d5bf2249ec76da9df8bf20a200359cadae3eae0dea9afc819e92ed0b"
+    }
+  ],
+  "dep_group_recipes": []
+}

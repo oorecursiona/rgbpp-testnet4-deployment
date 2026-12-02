@@ -1,0 +1,13 @@
+{
+  "cell_recipes": [
+    {
+      "name": "ckb-bitcoin-spv",
+      "tx_hash": "0xcdc074e285f8e7795c60d0595fdce013be8a8c609df46656648cb4d6044be6f1",
+      "index": 0,
+      "occupied_capacity": 13611800000000,
+      "data_hash": "0xcba6a9eb1d4b6786772c6fa3fe4efda1707c73978ed51a1d59c0fda16d8516fd",
+      "type_id": "0xee4cfcfc25e0bbd1370840ea186e3137f1b22e3ed9d552143920ed58cd269f6e"
+    }
+  ],
+  "dep_group_recipes": []
+}
