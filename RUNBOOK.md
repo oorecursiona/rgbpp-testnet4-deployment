@@ -239,7 +239,7 @@ ckb-cli --url "$CKB_RPC" wallet get-capacity --address "$FROM_ADDRESS"
 
 ### 0.5 SPV service 密钥
 
-SPV service 的 `--key-file` 要 32 字节原始二进制，不用导入 ckb-cli。二选一：
+SPV service 的 `--key-file` 要 32 字节原始二进制，不用导入 ckb-cli。三选一：
 
 - 新生成（`--raw` 直接写成这个格式）：
 
@@ -253,6 +253,23 @@ SPV service 的 `--key-file` 要 32 字节原始二进制，不用导入 ckb-cli
   read -rs -p 'private key hex: ' K && (umask 077 && printf '%s' "${K#0x}" | xxd -r -p > testnet4/spv-service/key) && unset K && python3 tools/ckb-key.py info testnet4/spv-service/key --export SPV | tee -a testnet4/runbook.vars
   ```
 
+- 与 0.4 的付款地址共用（测试网省事的做法）。把 `~/ckb-keys/from.key` 转成二进制，必须在 0.4 删除明文之前做；已经删了就用上一种粘贴方式：
+
+  ```bash
+  (umask 077 && xxd -r -p ~/ckb-keys/from.key > testnet4/spv-service/key) && python3 tools/ckb-key.py info testnet4/spv-service/key --export SPV | tee -a testnet4/runbook.vars
+  ```
+
+  与 owner 共用时把 `from.key` 换成 `owner.key`。核对确实是同一个地址：
+
+  ```bash
+  source testnet4/runbook.vars && [ "$SPV_LOCK_ARGS" = "$FROM_LOCK_ARGS" ] && echo same || echo DIFFERENT
+  ```
+
+  共用时注意：
+  - 下面「打 9,000 CKB」那一步跳过，付款地址的余额已经够。
+  - 这个私钥会以明文放在服务器上并一直被 service 使用，部署用的全部 CKB 都在它下面。
+  - serve 运行时会花这个地址的 cell 付手续费，可能和 `deploy-script.sh gen` 选中同一个 cell。第 4、5 阶段每次 `gen` 前先 `docker compose -f testnet4/spv-service/docker-compose.yml stop spv`，`apply` 的交易 committed 后再 `start spv`。
+
 service 地址就是 SPV cell 的 owner：
 
 ```bash
@@ -261,7 +278,7 @@ echo 'export SPV_OWNER=$SPV_ADDRESS' >> testnet4/runbook.vars && source testnet4
 
 `ls -l testnet4/spv-service/key` 应是 `-rw-------`、32 字节。把它离线备份（`xxd -p -c 32 testnet4/spv-service/key` 可显示十六进制）。
 
-给 service 地址打 9,000 CKB（init 约 7,841 CKB，其余付手续费）：
+给 service 地址打 9,000 CKB（init 约 7,841 CKB，其余付手续费；与付款地址共用时跳过）：
 
 ```bash
 ckb-cli --url "$CKB_RPC" wallet transfer --from-account "$FROM_LOCK_ARGS" --to-address "$SPV_OWNER" --capacity 9000
