@@ -28,7 +28,7 @@
 ### 0.1 系统工具
 
 ```bash
-sudo apt-get update && sudo apt-get install -y git curl jq xxd openssl python3 perl
+sudo apt-get update && sudo apt-get install -y git curl jq xxd openssl python3 perl make
 ```
 
 Docker Engine 和 Compose 插件（Compose ≥ 2.17）按 [bitcoind-blockbook 第 1 步](../bitcoind-blockbook/README.md#1-准备服务器) 安装，然后确认：
@@ -352,7 +352,23 @@ cd /tmp/spv-contracts && git checkout --detach dd1fc887ca0d5a9fb8fcea62bf4dd8f2b
 make docker-build
 ```
 
-最后应输出 `build/release/ckb-bitcoin-spv-type-lock: OK`。
+`make docker-build` 只是在宿主机上调一次 `docker run`，编译在固定镜像里进行（镜像里自带 make）。宿主机没有 `make` 时（`command not found: make`），装上（`sudo apt-get install -y make`），或者直接执行它展开后的两条命令：
+
+```bash
+docker run --rm -v "$PWD":/code docker.io/xxuejie/rust-n-llvm@sha256:71e98a25eb0350c779cdea18c296d101c4ddc375b8fd96531b63f3105ca64ca2 bash -c "cd /code; make checksum MODE=release CHECKSUM_FILE=checksums.txt"
+```
+
+```bash
+sha256sum -c checksums.txt
+```
+
+**注意**：这一步会用新编译的结果**重写** `checksums.txt` 再自我校验，所以输出 `OK` 说明不了什么。真正的复现校验是 `checksums.txt` 和提交里的一致：
+
+```bash
+git diff --exit-code checksums.txt && echo REPRODUCIBLE
+```
+
+输出 `REPRODUCIBLE`（没有 diff）才继续；有 diff 说明构建结果和上游不同，停下，不要部署。
 
 ```bash
 cd - && cp /tmp/spv-contracts/build/release/ckb-bitcoin-spv-type-lock testnet4/bitcoin-spv/build/release/
