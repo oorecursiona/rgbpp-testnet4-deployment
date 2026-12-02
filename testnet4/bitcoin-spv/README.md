@@ -84,7 +84,13 @@ python3 -c "import hashlib;d=open('build/release/ckb-bitcoin-spv-type-lock','rb'
    tools/deploy-script.sh testnet4/bitcoin-spv explain
    ```
 
-   检查：只有一个新 cell `ckb-bitcoin-spv`，capacity = 字节数 + 126 CKB，lock 是 owner，带 Type ID type script。
+   `explain` 只显示 cell 名字、capacity 和手续费：应只有一个新 cell `ckb-bitcoin-spv`，capacity = 字节数 + 126 CKB。lock、type、数据要从 deploy_info 的未签名交易核对：
+
+   ```bash
+   python3 tools/deploy-info.py check testnet4/bitcoin-spv/deployments/deploy_info-<date>.json --owner <OWNER_LOCK_ARGS> --from <FROM_LOCK_ARGS>
+   ```
+
+   最后一行必须是 `ALL PASS`：数据等于本地二进制、capacity 等于占用容量、lock 是 owner 的 sighash、type 是 Type ID、找零和输入都属于付款地址、手续费 < 1 CKB。
 
 3. 签名。首次部署的输入全部来自 `FROM_ADDRESS`，由付款账户签名（多签付款地址每个签名人各签一次）；owner 只出现在输出的 lock 上，不用签。以后升级会花掉旧 cell，那时才需要 owner 签：
 

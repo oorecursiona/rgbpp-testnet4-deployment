@@ -119,7 +119,7 @@ feat/testnet4 分支给 SPV 加了独立的链类型 **testnet4**：实例 args 
 | [tools/script-hash.py](./tools/script-hash.py) | 计算任意 script 的 hash |
 | [tools/ckb-check.py](./tools/ckb-check.py) | 只读核对：Type ID 代码 cell 与 config、SPV 实例各 client 的高度、某个输出的 type hash |
 | [tools/ckb-key.py](./tools/ckb-key.py) | 随机生成 secp256k1 私钥（ckb-cli 导入用的十六进制，或 SPV service 用的 32 字节二进制），输出 lock args 和地址，不打印私钥 |
-| [tools/deploy-info.py](./tools/deploy-info.py) | 把 `deploy_info-<date>.json` 的结果（tx、outpoint、data hash、type hash、Type ID args）输出成 `export` 行 |
+| [tools/deploy-info.py](./tools/deploy-info.py) | 把 `deploy_info-<date>.json` 的结果（tx、outpoint、data hash、type hash、Type ID args）输出成 `export` 行；`check` 子命令在签名前逐项核对未签名交易（数据、capacity、owner lock、Type ID、output 顺序、config 内容、找零、输入、手续费） |
 | [tools/wait-tx.sh](./tools/wait-tx.sh) | 等待 CKB 交易 committed |
 
 `gen-config.py`、`script-hash.py`、`ckb-check.py` 已用 testnet3 链上数据验证：重新生成的两份 config 与 RGBPlusPlus/rgbpp-deployment `testnet/` 下的文件逐字节相同，算出的实例 type hash 与链上一致。

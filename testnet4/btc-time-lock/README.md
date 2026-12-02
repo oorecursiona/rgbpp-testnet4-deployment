@@ -92,7 +92,13 @@ cargo run --bin deploy-tool -- -o btc-time-lock-config gen-btc-time-lock-config 
    | `outputs_data[1]` | `0x<BTC_LC_TYPE_HASH>` |
    | 所有新 cell 的 lock | owner |
 
-   顺序不对（config 不在 index 1）就不要签，检查 TOML 里 `[[cells]]` 的顺序。
+   `explain` 只显示名字和 capacity，其余各项用 `check` 从 deploy_info 核对（含 output 顺序和 config 内容）：
+
+   ```bash
+   python3 tools/deploy-info.py check testnet4/btc-time-lock/deployments/deploy_info-<date>.json --owner <OWNER_LOCK_ARGS> --from <FROM_LOCK_ARGS> --expect btc-time-lock-config=<BTC_LC_TYPE_HASH>
+   ```
+
+   最后一行不是 `ALL PASS` 就不要签，检查 TOML 里 `[[cells]]` 的顺序和 config 文件。
 
 3. 签名（付款账户，见 [bitcoin-spv 手册](../bitcoin-spv/README.md#2-部署-spv-代码-cell)）、广播：
 

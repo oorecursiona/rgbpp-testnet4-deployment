@@ -404,11 +404,19 @@ tools/deploy-script.sh testnet4/bitcoin-spv gen
 tools/deploy-script.sh testnet4/bitcoin-spv explain
 ```
 
+`explain` 只列出 cell 名字、capacity 和手续费：应只有一行 `[cell] NewAdded , name: ckb-bitcoin-spv`，`new-capacity` 等于
+
 ```bash
 echo "expected capacity: $(( SPV_BIN_SIZE + 126 )) CKB"
 ```
 
-**检查点 2a**（签名前）：只有一个新 cell `ckb-bitcoin-spv`；capacity 等于上面算出的值；lock args 是 `$OWNER_LOCK_ARGS`；带 Type ID type script。不符就删掉 `testnet4/bitcoin-spv/deployments/deploy_info-$DEPLOY_DATE.json` 重来。
+lock、type 和数据 `explain` 不显示，用 `check` 从 deploy_info 的未签名交易里逐项核对：
+
+```bash
+python3 tools/deploy-info.py check testnet4/bitcoin-spv/deployments/deploy_info-$DEPLOY_DATE.json --owner "$OWNER_LOCK_ARGS" --from "$FROM_LOCK_ARGS"
+```
+
+**检查点 2a**（签名前）：`check` 最后一行是 `ALL PASS`。它核对：新 cell 的数据等于 `build/release/ckb-bitcoin-spv-type-lock`（第 1 阶段已校验 SHA-256，data hash 即 `$SPV_DATA_HASH`）、capacity 等于占用容量（字节数 + 126 CKB）、lock 是 sighash 且 args 为 `$OWNER_LOCK_ARGS`、type 是 Type ID；找零回到 `$FROM_LOCK_ARGS`；输入都属于付款地址；手续费 < 1 CKB。有 `FAIL` 就不要签，删掉 `testnet4/bitcoin-spv/deployments/deploy_info-$DEPLOY_DATE.json` 修正后重新 `gen`。
 
 签名（付款账户，会提示输入 ckb-cli 账户密码；付款地址是多签时每个签名人各执行一次）：
 
@@ -611,14 +619,13 @@ tools/deploy-script.sh testnet4/btc-time-lock gen
 tools/deploy-script.sh testnet4/btc-time-lock explain
 ```
 
-**检查点 4a**（签名前）：
+`explain` 应只有两行 `[cell] NewAdded`：`btc-time-lock` 115,638 CKB、`btc-time-lock-config` 158 CKB。其余用 `check` 核对，config 的内容对照 `$BTC_LC_TYPE_HASH`：
 
-| 核对项 | 期望 |
-| --- | --- |
-| `outputs[0]` | `btc-time-lock`，115,638 CKB，Type ID |
-| `outputs[1]` | `btc-time-lock-config`，158 CKB，Type ID |
-| `outputs_data[1]` | `$BTC_LC_TYPE_HASH` |
-| 两个 cell 的 lock | `$OWNER_LOCK_ARGS` |
+```bash
+python3 tools/deploy-info.py check testnet4/btc-time-lock/deployments/deploy_info-$DEPLOY_DATE.json --owner "$OWNER_LOCK_ARGS" --from "$FROM_LOCK_ARGS" --expect btc-time-lock-config="$BTC_LC_TYPE_HASH"
+```
+
+**检查点 4a**（签名前）：`ALL PASS`。除了第 2 阶段那些项，还核对代码是 output 0、config 是 output 1（锁从同一笔交易的 index 1 读 config），config 数据等于 `$BTC_LC_TYPE_HASH`。有 `FAIL` 就不要签。
 
 ```bash
 tools/deploy-script.sh testnet4/btc-time-lock sign "$FROM_LOCK_ARGS"
@@ -680,14 +687,13 @@ tools/deploy-script.sh testnet4/rgbpp-lock gen
 tools/deploy-script.sh testnet4/rgbpp-lock explain
 ```
 
-**检查点 5a**（签名前）：
+`explain` 应只有两行 `[cell] NewAdded`：`rgbpp-lock` 144,678 CKB、`rgbpp-lock-config` 192 CKB。其余用 `check` 核对，config 对照上面 `echo` 的值：
 
-| 核对项 | 期望 |
-| --- | --- |
-| `outputs[0]` | `rgbpp-lock`，144,678 CKB，Type ID |
-| `outputs[1]` | `rgbpp-lock-config`，192 CKB，Type ID |
-| `outputs_data[1]` | 上面 `echo` 的值 |
-| 两个 cell 的 lock | `$OWNER_LOCK_ARGS` |
+```bash
+python3 tools/deploy-info.py check testnet4/rgbpp-lock/deployments/deploy_info-$DEPLOY_DATE.json --owner "$OWNER_LOCK_ARGS" --from "$FROM_LOCK_ARGS" --expect rgbpp-lock-config="0x0000${{BTC_LC_TYPE_HASH#0x}}${{BTC_TIME_LOCK_TYPE_HASH#0x}}"
+```
+
+**检查点 5a**（签名前）：`ALL PASS`（代码 output 0、config output 1，config 是 66 字节的 `version | btc_lc_type_hash | btc_time_lock_type_hash`）。有 `FAIL` 就不要签。
 
 ```bash
 tools/deploy-script.sh testnet4/rgbpp-lock sign "$FROM_LOCK_ARGS"
