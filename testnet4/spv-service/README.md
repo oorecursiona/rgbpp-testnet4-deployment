@@ -71,7 +71,7 @@ cd testnet4/spv-service
 ```
 
 ```bash
-read -rs -p 'private key hex: ' K && printf '%s' "${K#0x}" | xxd -r -p > key && unset K && chmod 600 key && wc -c key
+printf 'private key hex: ' && read -rs K && echo && printf '%s' "${K#0x}" | xxd -r -p > key && unset K && chmod 600 key && wc -c key
 ```
 
 应输出 `32 key`。`key`、`spv-service.env`、`data/` 已在 `.gitignore` 里。

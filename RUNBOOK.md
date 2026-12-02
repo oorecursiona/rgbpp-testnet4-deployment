@@ -16,7 +16,7 @@
 
 **约定**
 
-- 所有命令在 **Linux 服务器的 bash** 里执行（SPV service、btc-assets-api 用 host 网络，只支持 Linux）。工作目录是本仓库根目录，除非命令里先 `cd`。
+- 所有命令在 **Linux 服务器**上执行，bash 和 zsh 都可以（SPV service、btc-assets-api 用 host 网络，只支持 Linux）。工作目录是本仓库根目录，除非命令里先 `cd`。
 - 本仓库与 [bitcoind-blockbook](../bitcoind-blockbook/) 放在同一个父目录下。
 - 每拿到一个值就追加到 `testnet4/runbook.vars`（已在 `.gitignore` 里），换终端或中断后 `source testnet4/runbook.vars` 即可接着做。这个文件不放私钥。
 - 链上操作只有 `apply` 和 `spv init` 两类：`apply` 之前都可以重来（删掉当天的 `deployments/deploy_info-*.json` 重新 `gen`）；之后要按手册走升级流程。
@@ -164,7 +164,7 @@ mkdir -p -m 700 ~/ckb-keys
 - 用已有私钥（粘贴十六进制，不进 shell 历史）：
 
   ```bash
-  read -rs -p 'private key hex: ' K && (umask 077 && printf '%s\n' "${K#0x}" > ~/ckb-keys/from.key) && unset K && python3 tools/ckb-key.py info ~/ckb-keys/from.key --export FROM | tee -a testnet4/runbook.vars
+  printf 'private key hex: ' && read -rs K && echo && (umask 077 && printf '%s\n' "${K#0x}" > ~/ckb-keys/from.key) && unset K && python3 tools/ckb-key.py info ~/ckb-keys/from.key --export FROM | tee -a testnet4/runbook.vars
   ```
 
 导入 ckb-cli（会要求设置两次 keystore 密码，`sign` 时要输入它）：
@@ -292,7 +292,7 @@ SPV service 的 `--key-file` 要 32 字节原始二进制，不用导入 ckb-cli
 - 用已有私钥（粘贴十六进制，不进 shell 历史）：
 
   ```bash
-  read -rs -p 'private key hex: ' K && (umask 077 && printf '%s' "${K#0x}" | xxd -r -p > testnet4/spv-service/key) && unset K && python3 tools/ckb-key.py info testnet4/spv-service/key --export SPV | tee -a testnet4/runbook.vars
+  printf 'private key hex: ' && read -rs K && echo && (umask 077 && printf '%s' "${K#0x}" | xxd -r -p > testnet4/spv-service/key) && unset K && python3 tools/ckb-key.py info testnet4/spv-service/key --export SPV | tee -a testnet4/runbook.vars
   ```
 
 - 与 0.4 的付款地址共用（测试网省事的做法）。把 `~/ckb-keys/from.key` 转成二进制，必须在 0.4 删除明文之前做；已经删了就用上一种粘贴方式：
@@ -506,7 +506,7 @@ source ../runbook.vars && export BTC_RPC_PASSWORD=$(grep '^RPC_PASSWORD=' ../../
 把这些值写进 `spv-service.env`：
 
 ```bash
-for k in CKB_RPC BTC_RPC_PASSWORD BTC_START_HEIGHT SPV_CONTRACT_TYPE_HASH SPV_CONTRACT_OUT_POINT SPV_OWNER; do perl -pi -e "s|^$k=.*|$k=${!k}|" spv-service.env; done
+perl -pi -e 'BEGIN { @k = qw(CKB_RPC BTC_RPC_PASSWORD BTC_START_HEIGHT SPV_CONTRACT_TYPE_HASH SPV_CONTRACT_OUT_POINT SPV_OWNER); for (@k) { die "$_ is empty or not exported\n" unless length $ENV{$_} } } for $k (@k) { s/^\Q$k\E=.*/$k=$ENV{$k}/ }' spv-service.env
 ```
 
 ```bash
@@ -690,7 +690,7 @@ tools/deploy-script.sh testnet4/rgbpp-lock explain
 `explain` 应只有两行 `[cell] NewAdded`：`rgbpp-lock` 144,678 CKB、`rgbpp-lock-config` 192 CKB。其余用 `check` 核对，config 对照上面 `echo` 的值：
 
 ```bash
-python3 tools/deploy-info.py check testnet4/rgbpp-lock/deployments/deploy_info-$DEPLOY_DATE.json --owner "$OWNER_LOCK_ARGS" --from "$FROM_LOCK_ARGS" --expect rgbpp-lock-config="0x0000${{BTC_LC_TYPE_HASH#0x}}${{BTC_TIME_LOCK_TYPE_HASH#0x}}"
+python3 tools/deploy-info.py check testnet4/rgbpp-lock/deployments/deploy_info-$DEPLOY_DATE.json --owner "$OWNER_LOCK_ARGS" --from "$FROM_LOCK_ARGS" --expect rgbpp-lock-config="0x0000${BTC_LC_TYPE_HASH#0x}${BTC_TIME_LOCK_TYPE_HASH#0x}"
 ```
 
 **检查点 5a**（签名前）：`ALL PASS`（代码 output 0、config output 1，config 是 66 字节的 `version | btc_lc_type_hash | btc_time_lock_type_hash`）。有 `FAIL` 就不要签。
